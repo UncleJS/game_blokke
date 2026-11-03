@@ -1,4 +1,4 @@
-"""FastAPI app: static Tetris frontend + SQLite high-score API."""
+"""FastAPI app: static Blokke frontend + SQLite high-score API."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from db import init_db, insert_score, top_scores
 ROOT = Path(__file__).resolve().parent.parent
 NAME_RE = re.compile(r"^[A-Za-z0-9 ]{1,12}$")
 
-app = FastAPI(title="Tetris")
+app = FastAPI(title="Blokke")
 
 
 class ScoreIn(BaseModel):

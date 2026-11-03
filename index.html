@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tetris</title>
+  <title>Blokke</title>
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('tetris-theme');
+        var t = localStorage.getItem('blokke-theme');
         if (t === 'light' || t === 'dark') {
           document.documentElement.setAttribute('data-theme', t);
         }
@@ -19,7 +19,7 @@
 <body>
   <div class="atmosphere" aria-hidden="true"></div>
   <header class="topbar">
-    <h1 class="brand">Tetris</h1>
+    <h1 class="brand">Blokke</h1>
     <div class="topbar-actions">
       <span id="controller-status" class="controller-status" data-state="off">Controller: disconnected</span>
       <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">Light</button>
@@ -47,7 +47,7 @@
     </aside>
 
     <section class="stage">
-      <canvas id="board-canvas" width="300" height="600" aria-label="Tetris board"></canvas>
+      <canvas id="board-canvas" width="300" height="600" aria-label="Blokke board"></canvas>
     </section>
 
     <aside class="panel side-panel legend-panel">

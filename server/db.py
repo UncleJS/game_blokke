@@ -1,4 +1,4 @@
-"""SQLite helpers for Tetris high scores."""
+"""SQLite helpers for Blokke high scores."""
 
 from __future__ import annotations
 

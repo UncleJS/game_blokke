@@ -50,7 +50,7 @@ themeToggle.addEventListener("click", () => {
   const next = current === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   try {
-    localStorage.setItem("tetris-theme", next);
+    localStorage.setItem("blokke-theme", next);
   } catch (_) {}
   syncThemeButton();
   game.paint();
@@ -110,7 +110,7 @@ function openConfirm() {
 
   if (effective === "idle") {
     confirmMode = "exit";
-    confirmTitle.textContent = "Exit Tetris?";
+    confirmTitle.textContent = "Exit Blokke?";
     confirmCopy.textContent = "Close this game session and leave the page?";
     btnConfirm.textContent = "Exit";
   } else {

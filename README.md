@@ -1,6 +1,6 @@
-# Tetris
+# Blokke
 
-Browser Tetris with keyboard and Xbox controller support, plus SQLite-backed high scores.
+Browser block-stacking game with keyboard and Xbox controller support, plus SQLite-backed high scores.
 
 ## Controls
 
@@ -18,9 +18,9 @@ Browser Tetris with keyboard and Xbox controller support, plus SQLite-backed hig
 ## Run with Podman
 
 ```bash
-podman build -t game-tetris .
+podman build -t blokke .
 mkdir -p data
-podman run --rm -p 8080:8080 -v ./data:/data:Z game-tetris
+podman run --rm -p 8080:8080 -v ./data:/data:Z blokke
 ```
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
