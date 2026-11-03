@@ -6,11 +6,11 @@ Browser Tetris with keyboard and Xbox controller support, plus SQLite-backed hig
 
 | Action | Keyboard | Xbox controller |
 |--------|----------|-----------------|
-| Move left / right | Left / Right arrows | LT / RT |
-| Rotate CCW / CW | `A` / `D` | LB / RB |
+| Move left / right | Left / Right arrows | LB / RB |
+| Rotate CCW / CW | `A` / `D` | LT / RT |
 | Hard drop | Down arrow | A button |
 | Pause | `P` | Start |
-| Restart (game over) | `R` | Start |
+| Play again (game over) | `Enter` / `R` | X button / Start |
 | Quit / title | `Esc` (with confirmation) | — |
 
 `A` and `D` still type normally while the name field is focused. Enter a player name (1–12 letters, numbers, or spaces) before starting. Scores are stored in SQLite.

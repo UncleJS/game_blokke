@@ -184,13 +184,17 @@ function confirmAction() {
 btnConfirm.addEventListener("click", confirmAction);
 btnCancel.addEventListener("click", () => closeConfirm(true));
 
-btnStart.addEventListener("click", beginGame);
-btnAgain.addEventListener("click", () => {
+function playAgain() {
+  game.quitToTitle();
   playerNameInput.value = playerName;
   validateNameField();
   showOnly(overlayStart);
   refreshLeaderboards();
-});
+  playerNameInput.focus();
+}
+
+btnStart.addEventListener("click", beginGame);
+btnAgain.addEventListener("click", playAgain);
 
 const renderer = createRenderer(boardCanvas, nextCanvas);
 const game = createGame({
@@ -210,6 +214,9 @@ const game = createGame({
       return;
     }
     openConfirm();
+  },
+  onPlayAgain() {
+    playAgain();
   },
   async onState(state) {
     if (!overlayConfirm.hidden) return;

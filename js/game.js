@@ -18,7 +18,14 @@ function gravityMs(level) {
   return Math.max(80, 800 - (level - 1) * 70);
 }
 
-export function createGame({ renderer, onStats, onState, onController, onEscape }) {
+export function createGame({
+  renderer,
+  onStats,
+  onState,
+  onController,
+  onEscape,
+  onPlayAgain,
+}) {
   let board = createBoard();
   let bag = createBag();
   let nextType = bag.pop();
@@ -60,14 +67,18 @@ export function createGame({ renderer, onStats, onState, onController, onEscape 
     pause: () => togglePause(),
     restart: () => {
       if (suspended) return;
-      if (state === "over") start();
+      if (state === "over") onPlayAgain?.();
     },
     startButton: () => {
       if (suspended) return;
-      if (state === "over") start();
+      if (state === "over") onPlayAgain?.();
       else togglePause();
     },
     escape: () => onEscape?.(),
+    playAgain: () => {
+      if (suspended) return;
+      if (state === "over") onPlayAgain?.();
+    },
     controller: (connected, id) => onController?.(connected, id),
   });
 
@@ -141,7 +152,7 @@ export function createGame({ renderer, onStats, onState, onController, onEscape 
   }
 
   function loop(ts) {
-    if (state !== "playing" && state !== "paused") return;
+    if (state !== "playing" && state !== "paused" && state !== "over") return;
     input.update(ts);
     if (state === "playing") {
       const dt = ts - lastTs;

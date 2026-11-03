@@ -28,9 +28,10 @@ export function createInput(handlers) {
     id: "",
     moveDir: 0,
     moveNext: 0,
-    lbWasDown: false,
-    rbWasDown: false,
+    ltWasDown: false,
+    rtWasDown: false,
     aWasDown: false,
+    xWasDown: false,
     startWasDown: false,
   };
 
@@ -48,7 +49,9 @@ export function createInput(handlers) {
     if (event.repeat) return;
     const key = event.key;
     if (
-      ["ArrowLeft", "ArrowRight", "ArrowDown", "a", "A", "d", "D", "p", "P", "r", "R"].includes(key)
+      ["ArrowLeft", "ArrowRight", "ArrowDown", "a", "A", "d", "D", "p", "P", "r", "R", "Enter"].includes(
+        key,
+      )
     ) {
       event.preventDefault();
     }
@@ -60,6 +63,7 @@ export function createInput(handlers) {
     if (key === "ArrowDown") handlers.hardDrop();
     if (key === "p" || key === "P") handlers.pause();
     if (key === "r" || key === "R") handlers.restart();
+    if (key === "Enter") handlers.playAgain?.();
   }
 
   function onKeyUp(event) {
@@ -101,19 +105,20 @@ export function createInput(handlers) {
       pad.id = gp ? gp.id : "";
       handlers.controller(connected, pad.id);
       pad.moveDir = 0;
-      pad.lbWasDown = false;
-      pad.rbWasDown = false;
+      pad.ltWasDown = false;
+      pad.rtWasDown = false;
       pad.aWasDown = false;
+      pad.xWasDown = false;
       pad.startWasDown = false;
     }
     if (!gp) return;
 
-    // Triggers: LT = move left, RT = move right (buttons 6 / 7 on standard mapping).
-    const lt = buttonValue(gp.buttons[6]) >= TRIGGER_THRESHOLD;
-    const rt = buttonValue(gp.buttons[7]) >= TRIGGER_THRESHOLD;
+    // Bumpers: LB = move left, RB = move right (buttons 4 / 5 on standard mapping).
+    const lbHeld = Boolean(gp.buttons[4]?.pressed);
+    const rbHeld = Boolean(gp.buttons[5]?.pressed);
     let move = 0;
-    if (lt && !rt) move = -1;
-    else if (rt && !lt) move = 1;
+    if (lbHeld && !rbHeld) move = -1;
+    else if (rbHeld && !lbHeld) move = 1;
 
     if (move !== pad.moveDir) {
       pad.moveDir = move;
@@ -126,17 +131,22 @@ export function createInput(handlers) {
       pad.moveNext = now + DAS_REPEAT;
     }
 
-    // Bumpers: LB = rotate CCW, RB = rotate CW (buttons 4 / 5).
-    const lbDown = Boolean(gp.buttons[4]?.pressed);
-    const rbDown = Boolean(gp.buttons[5]?.pressed);
-    if (lbDown && !pad.lbWasDown) handlers.rotate(-1);
-    if (rbDown && !pad.rbWasDown) handlers.rotate(1);
-    pad.lbWasDown = lbDown;
-    pad.rbWasDown = rbDown;
+    // Triggers: LT = rotate CCW, RT = rotate CW (buttons 6 / 7).
+    const ltDown = buttonValue(gp.buttons[6]) >= TRIGGER_THRESHOLD;
+    const rtDown = buttonValue(gp.buttons[7]) >= TRIGGER_THRESHOLD;
+    if (ltDown && !pad.ltWasDown) handlers.rotate(-1);
+    if (rtDown && !pad.rtWasDown) handlers.rotate(1);
+    pad.ltWasDown = ltDown;
+    pad.rtWasDown = rtDown;
 
     const aDown = Boolean(gp.buttons[0]?.pressed);
     if (aDown && !pad.aWasDown) handlers.hardDrop();
     pad.aWasDown = aDown;
+
+    // X button (standard mapping index 2) — Play again on game over.
+    const xDown = Boolean(gp.buttons[2]?.pressed);
+    if (xDown && !pad.xWasDown) handlers.playAgain?.();
+    pad.xWasDown = xDown;
 
     const startDown = Boolean(gp.buttons[9]?.pressed);
     if (startDown && !pad.startWasDown) {
