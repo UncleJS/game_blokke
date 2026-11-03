@@ -19,6 +19,7 @@ const overlayConfirm = document.getElementById("overlay-confirm");
 const confirmTitle = document.getElementById("confirm-title");
 const confirmCopy = document.getElementById("confirm-copy");
 const btnConfirm = document.getElementById("btn-confirm");
+const btnExit = document.getElementById("btn-exit");
 const btnCancel = document.getElementById("btn-cancel");
 const playerNameInput = document.getElementById("player-name");
 const nameError = document.getElementById("name-error");
@@ -39,6 +40,7 @@ let playerName = "";
 let submitting = false;
 let confirmMode = null; // "title" | "exit" | "dismiss" | null
 let resumeAfterConfirm = null; // "playing" | "paused" | "over" | "idle" | null
+let confirmFocusIndex = 0;
 
 function syncThemeButton() {
   const theme = document.documentElement.getAttribute("data-theme") || "dark";
@@ -102,33 +104,65 @@ function beginGame() {
   game.start();
 }
 
+function confirmButtons() {
+  return [btnConfirm, btnExit, btnCancel].filter((btn) => !btn.hidden);
+}
+
+function setConfirmFocus(index) {
+  const buttons = confirmButtons();
+  if (buttons.length === 0) return;
+  confirmFocusIndex = ((index % buttons.length) + buttons.length) % buttons.length;
+  buttons.forEach((btn, i) => {
+    const selected = i === confirmFocusIndex;
+    btn.classList.toggle("btn-primary", selected);
+    btn.classList.toggle("theme-toggle", !selected);
+    btn.classList.toggle("is-selected", selected);
+    btn.setAttribute("aria-selected", selected ? "true" : "false");
+  });
+  buttons[confirmFocusIndex].focus();
+}
+
+function activateConfirmFocus() {
+  const buttons = confirmButtons();
+  const btn = buttons[confirmFocusIndex];
+  if (!btn) return;
+  btn.click();
+}
+
 function openConfirm() {
   const snap = game.getSnapshot();
   const effective =
     snap.suspended && snap.state === "paused" ? "playing" : snap.state;
   resumeAfterConfirm = effective;
 
+  btnExit.textContent = "Exit";
+
   if (effective === "idle") {
     confirmMode = "exit";
     confirmTitle.textContent = "Exit Blokke?";
     confirmCopy.textContent = "Close this game session and leave the page?";
-    btnConfirm.textContent = "Exit";
+    btnConfirm.hidden = true;
+    btnExit.hidden = false;
+    btnCancel.hidden = false;
   } else {
-    confirmMode = "title";
+    confirmMode = "leave";
     confirmTitle.textContent = "Leave game?";
     confirmCopy.textContent =
       effective === "over"
-        ? "Return to the title screen?"
-        : "Return to the title screen? Progress in this round will be lost.";
+        ? "Return to the title screen, or exit Blokke?"
+        : "Return to the title screen, or exit Blokke? Progress in this round will be lost.";
+    btnConfirm.hidden = false;
     btnConfirm.textContent = "Return";
+    btnExit.hidden = false;
+    btnCancel.hidden = false;
   }
 
   if (effective === "playing") {
     game.suspend();
   }
 
-  btnCancel.hidden = false;
   showOnly(overlayConfirm);
+  setConfirmFocus(0);
 }
 
 function closeConfirm(cancelled) {
@@ -152,36 +186,58 @@ function closeConfirm(cancelled) {
   }
 }
 
+function returnToTitle() {
+  game.quitToTitle();
+  playerNameInput.value = playerName;
+  validateNameField();
+  showOnly(overlayStart);
+  refreshLeaderboards();
+  playerNameInput.focus();
+}
+
+function exitGame() {
+  window.close();
+  setTimeout(() => {
+    if (!window.closed) {
+      confirmTitle.textContent = "Unable to exit";
+      confirmCopy.textContent =
+        "This tab could not be closed automatically. You can close it manually.";
+      btnConfirm.hidden = true;
+      btnExit.hidden = false;
+      btnExit.textContent = "OK";
+      btnCancel.hidden = true;
+      confirmMode = "dismiss";
+      showOnly(overlayConfirm);
+      setConfirmFocus(0);
+    }
+  }, 50);
+}
+
 function confirmAction() {
   const mode = confirmMode;
   closeConfirm(false);
-  if (mode === "title") {
-    game.quitToTitle();
-    playerNameInput.value = playerName;
-    validateNameField();
-    showOnly(overlayStart);
-    refreshLeaderboards();
-    playerNameInput.focus();
+  if (mode === "leave") {
+    returnToTitle();
   } else if (mode === "exit") {
-    window.close();
-    setTimeout(() => {
-      if (!window.closed) {
-        confirmTitle.textContent = "Unable to exit";
-        confirmCopy.textContent =
-          "This tab could not be closed automatically. You can close it manually.";
-        btnConfirm.textContent = "OK";
-        btnCancel.hidden = true;
-        confirmMode = "dismiss";
-        showOnly(overlayConfirm);
-      }
-    }, 50);
+    exitGame();
   } else if (mode === "dismiss") {
     showOnly(overlayStart);
     playerNameInput.focus();
   }
 }
 
+function exitAction() {
+  const mode = confirmMode;
+  if (mode === "dismiss") {
+    confirmAction();
+    return;
+  }
+  closeConfirm(false);
+  exitGame();
+}
+
 btnConfirm.addEventListener("click", confirmAction);
+btnExit.addEventListener("click", exitAction);
 btnCancel.addEventListener("click", () => closeConfirm(true));
 
 function playAgain() {
@@ -214,6 +270,24 @@ const game = createGame({
       return;
     }
     openConfirm();
+  },
+  onUiKey(event) {
+    if (overlayConfirm.hidden) return false;
+    const key = event.key;
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      event.preventDefault();
+      if (event.repeat) return true;
+      const buttons = confirmButtons();
+      if (buttons.length < 2) return true;
+      setConfirmFocus(confirmFocusIndex + (key === "ArrowLeft" ? -1 : 1));
+      return true;
+    }
+    if (key === "Enter") {
+      event.preventDefault();
+      if (!event.repeat) activateConfirmFocus();
+      return true;
+    }
+    return false;
   },
   onPlayAgain() {
     playAgain();

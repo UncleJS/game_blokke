@@ -11,7 +11,7 @@ Browser block-stacking game with keyboard and Xbox controller support, plus SQLi
 | Hard drop | Down arrow | A button |
 | Pause | `P` | Start |
 | Play again (game over) | `Enter` / `R` | X button / Start |
-| Quit / title | `Esc` (with confirmation) | — |
+| Quit / title | `Esc` → Return, Exit, or Cancel | — |
 
 `A` and `D` still type normally while the name field is focused. Enter a player name (1–12 letters, numbers, or spaces) before starting. Scores are stored in SQLite.
 

@@ -340,6 +340,21 @@ body {
   margin: 0.25rem 0 0.5rem;
 }
 
+.btn-row button[hidden] {
+  display: none !important;
+}
+
+.btn-row button.is-selected,
+.btn-row button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.btn-row .btn-primary.is-selected:hover,
+.btn-row .btn-primary:focus-visible:hover {
+  color: var(--accent-ink);
+}
+
 .overlay-card .leaderboard {
   text-align: left;
   max-height: 220px;

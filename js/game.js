@@ -25,6 +25,7 @@ export function createGame({
   onController,
   onEscape,
   onPlayAgain,
+  onUiKey,
 }) {
   let board = createBoard();
   let bag = createBag();
@@ -79,6 +80,7 @@ export function createGame({
       if (suspended) return;
       if (state === "over") onPlayAgain?.();
     },
+    uiKey: (event) => Boolean(onUiKey?.(event)),
     controller: (connected, id) => onController?.(connected, id),
   });
 

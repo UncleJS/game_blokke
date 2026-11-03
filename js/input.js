@@ -42,6 +42,10 @@ export function createInput(handlers) {
       return;
     }
 
+    if (handlers.uiKey?.(event)) {
+      return;
+    }
+
     if (isTextEntryTarget(event.target)) {
       return;
     }
