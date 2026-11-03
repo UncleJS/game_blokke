@@ -1,0 +1,189 @@
+/** Keyboard + Xbox Gamepad input with DAS / edge triggers. */
+
+const DAS_DELAY = 170;
+const DAS_REPEAT = 50;
+const TRIGGER_THRESHOLD = 0.45;
+
+function isTextEntryTarget(target) {
+  if (!target || !(target instanceof Element)) return false;
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  return target.isContentEditable;
+}
+
+function buttonValue(button) {
+  if (!button) return 0;
+  if (typeof button.value === "number") return button.value;
+  return button.pressed ? 1 : 0;
+}
+
+export function createInput(handlers) {
+  const keyHold = {
+    left: { held: false, next: 0, started: 0 },
+    right: { held: false, next: 0, started: 0 },
+  };
+
+  const pad = {
+    connected: false,
+    id: "",
+    moveDir: 0,
+    moveNext: 0,
+    lbWasDown: false,
+    rbWasDown: false,
+    aWasDown: false,
+    startWasDown: false,
+  };
+
+  function onKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      handlers.escape?.();
+      return;
+    }
+
+    if (isTextEntryTarget(event.target)) {
+      return;
+    }
+
+    if (event.repeat) return;
+    const key = event.key;
+    if (
+      ["ArrowLeft", "ArrowRight", "ArrowDown", "a", "A", "d", "D", "p", "P", "r", "R"].includes(key)
+    ) {
+      event.preventDefault();
+    }
+
+    if (key === "ArrowLeft") startHold("left", performance.now());
+    if (key === "ArrowRight") startHold("right", performance.now());
+    if (key === "a" || key === "A") handlers.rotate(-1);
+    if (key === "d" || key === "D") handlers.rotate(1);
+    if (key === "ArrowDown") handlers.hardDrop();
+    if (key === "p" || key === "P") handlers.pause();
+    if (key === "r" || key === "R") handlers.restart();
+  }
+
+  function onKeyUp(event) {
+    if (isTextEntryTarget(event.target)) {
+      stopHold("left");
+      stopHold("right");
+      return;
+    }
+    if (event.key === "ArrowLeft") stopHold("left");
+    if (event.key === "ArrowRight") stopHold("right");
+  }
+
+  function startHold(side, now) {
+    const state = keyHold[side];
+    if (state.held) return;
+    state.held = true;
+    state.started = now;
+    state.next = now + DAS_DELAY;
+    handlers.move(side === "left" ? -1 : 1);
+  }
+
+  function stopHold(side) {
+    keyHold[side].held = false;
+  }
+
+  function pollGamepad(now) {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = null;
+    for (const candidate of pads) {
+      if (candidate) {
+        gp = candidate;
+        break;
+      }
+    }
+
+    const connected = Boolean(gp);
+    if (connected !== pad.connected || (gp && gp.id !== pad.id)) {
+      pad.connected = connected;
+      pad.id = gp ? gp.id : "";
+      handlers.controller(connected, pad.id);
+      pad.moveDir = 0;
+      pad.lbWasDown = false;
+      pad.rbWasDown = false;
+      pad.aWasDown = false;
+      pad.startWasDown = false;
+    }
+    if (!gp) return;
+
+    // Triggers: LT = move left, RT = move right (buttons 6 / 7 on standard mapping).
+    const lt = buttonValue(gp.buttons[6]) >= TRIGGER_THRESHOLD;
+    const rt = buttonValue(gp.buttons[7]) >= TRIGGER_THRESHOLD;
+    let move = 0;
+    if (lt && !rt) move = -1;
+    else if (rt && !lt) move = 1;
+
+    if (move !== pad.moveDir) {
+      pad.moveDir = move;
+      if (move !== 0) {
+        pad.moveNext = now + DAS_DELAY;
+        handlers.move(move);
+      }
+    } else if (move !== 0 && now >= pad.moveNext) {
+      handlers.move(move);
+      pad.moveNext = now + DAS_REPEAT;
+    }
+
+    // Bumpers: LB = rotate CCW, RB = rotate CW (buttons 4 / 5).
+    const lbDown = Boolean(gp.buttons[4]?.pressed);
+    const rbDown = Boolean(gp.buttons[5]?.pressed);
+    if (lbDown && !pad.lbWasDown) handlers.rotate(-1);
+    if (rbDown && !pad.rbWasDown) handlers.rotate(1);
+    pad.lbWasDown = lbDown;
+    pad.rbWasDown = rbDown;
+
+    const aDown = Boolean(gp.buttons[0]?.pressed);
+    if (aDown && !pad.aWasDown) handlers.hardDrop();
+    pad.aWasDown = aDown;
+
+    const startDown = Boolean(gp.buttons[9]?.pressed);
+    if (startDown && !pad.startWasDown) {
+      handlers.startButton();
+    }
+    pad.startWasDown = startDown;
+  }
+
+  function update(now) {
+    for (const side of ["left", "right"]) {
+      const state = keyHold[side];
+      if (state.held && now >= state.next) {
+        handlers.move(side === "left" ? -1 : 1);
+        state.next = now + DAS_REPEAT;
+      }
+    }
+    pollGamepad(now);
+  }
+
+  function onGamepadConnected(event) {
+    pad.connected = true;
+    pad.id = event.gamepad.id;
+    handlers.controller(true, pad.id);
+  }
+
+  function onGamepadDisconnected() {
+    const still = [...(navigator.getGamepads?.() || [])].some(Boolean);
+    pad.connected = still;
+    if (!still) {
+      pad.id = "";
+      handlers.controller(false, "");
+    }
+  }
+
+  function attach() {
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("gamepadconnected", onGamepadConnected);
+    window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
+  }
+
+  function detach() {
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("gamepadconnected", onGamepadConnected);
+    window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
+  }
+
+  return { attach, detach, update, get connected() { return pad.connected; } };
+}

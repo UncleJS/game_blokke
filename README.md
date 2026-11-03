@@ -1,0 +1,28 @@
+# Tetris
+
+Browser Tetris with keyboard and Xbox controller support, plus SQLite-backed high scores.
+
+## Controls
+
+| Action | Keyboard | Xbox controller |
+|--------|----------|-----------------|
+| Move left / right | Left / Right arrows | LT / RT |
+| Rotate CCW / CW | `A` / `D` | LB / RB |
+| Hard drop | Down arrow | A button |
+| Pause | `P` | Start |
+| Restart (game over) | `R` | Start |
+| Quit / title | `Esc` (with confirmation) | — |
+
+`A` and `D` still type normally while the name field is focused. Enter a player name (1–12 letters, numbers, or spaces) before starting. Scores are stored in SQLite.
+
+## Run with Podman
+
+```bash
+podman build -t game-tetris .
+mkdir -p data
+podman run --rm -p 8080:8080 -v ./data:/data:Z game-tetris
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
+
+High scores persist in `./data/scores.db`.

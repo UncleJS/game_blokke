@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tetris</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('tetris-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <header class="topbar">
+    <h1 class="brand">Tetris</h1>
+    <div class="topbar-actions">
+      <span id="controller-status" class="controller-status" data-state="off">Controller: disconnected</span>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">Light</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel side-panel">
+      <section class="stat-block">
+        <h2>Score</h2>
+        <p id="stat-score" class="stat-value">0</p>
+      </section>
+      <section class="stat-block">
+        <h2>Level</h2>
+        <p id="stat-level" class="stat-value">1</p>
+      </section>
+      <section class="stat-block">
+        <h2>Lines</h2>
+        <p id="stat-lines" class="stat-value">0</p>
+      </section>
+      <section class="stat-block">
+        <h2>Next</h2>
+        <canvas id="next-canvas" width="120" height="120" aria-label="Next piece"></canvas>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <canvas id="board-canvas" width="300" height="600" aria-label="Tetris board"></canvas>
+    </section>
+
+    <aside class="panel side-panel legend-panel">
+      <h2>Controls</h2>
+      <ul class="controls-list">
+        <li><span>← →</span> Move</li>
+        <li><span>A / D</span> Rotate</li>
+        <li><span>↓</span> Hard drop</li>
+        <li><span>P</span> Pause</li>
+        <li><span>Esc</span> Quit / title</li>
+        <li><span>R</span> Restart (game over)</li>
+        <li><span>LT / RT</span> Move</li>
+        <li><span>LB / RB</span> Rotate</li>
+        <li><span>A button</span> Hard drop</li>
+        <li><span>Start</span> Pause / restart</li>
+      </ul>
+      <section class="leaderboard-inline">
+        <h2>High scores</h2>
+        <ol id="leaderboard-side" class="leaderboard"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <div id="overlay-start" class="overlay">
+    <div class="overlay-card">
+      <h2>Enter your name</h2>
+      <p class="overlay-copy">High scores are saved under this name.</p>
+      <label class="name-label" for="player-name">Player name</label>
+      <input
+        id="player-name"
+        type="text"
+        maxlength="12"
+        autocomplete="nickname"
+        placeholder="1–12 letters or numbers"
+        spellcheck="false"
+      />
+      <p id="name-error" class="name-error" hidden>Use 1–12 letters, numbers, or spaces.</p>
+      <button type="button" id="btn-start" class="btn-primary" disabled>Start</button>
+      <h3>High scores</h3>
+      <ol id="leaderboard-start" class="leaderboard"></ol>
+    </div>
+  </div>
+
+  <div id="overlay-pause" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2>Paused</h2>
+      <p class="overlay-copy">Press P or Start to resume.</p>
+    </div>
+  </div>
+
+  <div id="overlay-over" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2>Game over</h2>
+      <p class="overlay-copy">Final score: <strong id="final-score">0</strong></p>
+      <button type="button" id="btn-again" class="btn-primary">Play again</button>
+      <h3>High scores</h3>
+      <ol id="leaderboard-over" class="leaderboard"></ol>
+    </div>
+  </div>
+
+  <div id="overlay-confirm" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2 id="confirm-title">Leave game?</h2>
+      <p id="confirm-copy" class="overlay-copy">Return to the title screen?</p>
+      <div class="btn-row">
+        <button type="button" id="btn-confirm" class="btn-primary">Confirm</button>
+        <button type="button" id="btn-cancel" class="theme-toggle">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
