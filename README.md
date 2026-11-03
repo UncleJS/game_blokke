@@ -26,3 +26,7 @@ podman run --rm -p 8080:8080 -v ./data:/data:Z blokke
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
 High scores persist in `./data/scores.db`.
+
+## License
+
+This project is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See [LICENSE](LICENSE).
