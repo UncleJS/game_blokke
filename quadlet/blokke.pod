@@ -1,0 +1,8 @@
+# Blokke pod. Source of truth; scripts/install.sh renders it into
+# ~/.config/containers/systemd/ (with JOB/PORT_OFFSET applied).
+# Registered port range: 10230-10239. Only the app port is published, on localhost.
+[Pod]
+PodName=blokke
+PublishPort=127.0.0.1:10230:8080
+Label=app=blokke
+Label=blokke.instance=blokke

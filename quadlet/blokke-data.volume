@@ -1,0 +1,5 @@
+# High-score data (SQLite at /data/scores.db).
+[Volume]
+VolumeName=blokke-data
+Label=app=blokke
+Label=blokke.instance=blokke

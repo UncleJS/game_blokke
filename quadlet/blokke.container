@@ -1,0 +1,23 @@
+# Blokke app: FastAPI/uvicorn serving the game and the high-score API on 8080.
+# The image is built by scripts/build.sh from the repo's Containerfile.
+[Unit]
+Description=Blokke block-stacking game
+
+[Container]
+ContainerName=blokke-app
+Image=localhost/blokke:latest
+Pod=blokke.pod
+Volume=blokke-data.volume:/data
+Environment=SCORES_DB=/data/scores.db
+Label=app=blokke
+Label=blokke.instance=blokke
+HealthCmd=wget -qO- http://127.0.0.1:8080/api/scores
+HealthInterval=30s
+HealthStartPeriod=10s
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

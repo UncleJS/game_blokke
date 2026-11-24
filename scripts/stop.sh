@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# scripts/stop.sh: stop the Blokke pod.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+usage() {
+  cat <<USAGE
+Usage: [JOB=<slug>] [PORT_OFFSET=<n>] scripts/stop.sh
+
+Stop ${APP_SERVICE} and ${POD_SERVICE}. Data in ${DATA_VOLUME} is kept.
+
+  -h, --help  show this help
+USAGE
+}
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+  *) error "Unknown argument: $1"; usage >&2; exit 2 ;;
+esac
+
+describe_instance
+systemctl --user stop "${APP_SERVICE}" "${POD_SERVICE}" 2>/dev/null || true
+success "Stopped ${INSTANCE}."
