@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # scripts/uninstall.sh: remove what Blokke created to build and run.
 #
 # Default: stop the services, reset-failed, remove the container, the pod
@@ -93,11 +95,11 @@ for s in "${SECRETS[@]}"; do podman secret exists "${s}" && podman secret rm "${
 # ---- 6. volume (--purge) -------------------------------------------------------
 label_volumes() { podman volume ls --filter "label=${INSTANCE_LABEL}" --format '{{.Name}}'; }
 if (( PURGE )); then
-  mapfile -t vols < <(label_volumes)
-  podman volume exists "${DATA_VOLUME}" && vols+=("${DATA_VOLUME}")
+  mapfile -t vols < <( { label_volumes; podman volume exists "${DATA_VOLUME}" && echo "${DATA_VOLUME}"; } | sort -u)
   if (( ${#vols[@]} )); then
-    podman volume rm -f "${vols[@]}" >/dev/null
-    info "Removed volume(s): $(printf '%s\n' "${vols[@]}" | sort -u | paste -sd' ' -)"
+    # Failures are reported by the leftover check below.
+    podman volume rm -f "${vols[@]}" >/dev/null 2>&1 || true
+    info "Removed volume(s): ${vols[*]}"
   fi
 else
   if podman volume exists "${DATA_VOLUME}"; then

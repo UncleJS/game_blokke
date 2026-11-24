@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # scripts/build.sh: build (or rebuild) the Blokke image from the Containerfile.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"

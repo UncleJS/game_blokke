@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # scripts/install.sh: check prerequisites, build the image, render the repo's
 # Quadlet units into ~/.config/containers/systemd/ and reload systemd.
 set -euo pipefail

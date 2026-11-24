@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # shellcheck shell=bash
 # =============================================================================
 # scripts/common.sh: shared names, ports and helpers. Sourced, not executed.
@@ -19,6 +21,12 @@ cd "${REPO_ROOT}"
 JOB="${JOB:-}"
 if [[ -n "${JOB}" && ! "${JOB}" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   echo "JOB must be lowercase letters, digits and dashes (got '${JOB}')." >&2
+  exit 2
+fi
+# These would clash with the main instance's names (container blokke-app,
+# infra container blokke-infra).
+if [[ "${JOB}" == app || "${JOB}" == app-* || "${JOB}" == infra || "${JOB}" == data ]]; then
+  echo "JOB '${JOB}' clashes with the main instance's names; pick another slug." >&2
   exit 2
 fi
 SUFFIX="${JOB:+-${JOB}}"
@@ -50,11 +58,15 @@ if [[ -z "${PORT_OFFSET:-}" ]]; then
   PORT_OFFSET=$(( ${_host_port:-${PORT_BASE}} - PORT_BASE ))
   unset _host_port
 fi
-if [[ ! "${PORT_OFFSET}" =~ ^[0-9]+$ ]]; then
+if [[ ! "${PORT_OFFSET}" =~ ^[0-9]{1,5}$ ]]; then
   echo "PORT_OFFSET must be a non-negative integer (got '${PORT_OFFSET}')." >&2
   exit 2
 fi
 PORT_OFFSET=$((10#${PORT_OFFSET}))
+if [[ -n "${JOB}" ]] && (( PORT_OFFSET == 0 )); then
+  echo "JOB=${JOB} needs PORT_OFFSET > 0 (offset 0 is the main instance's port ${PORT_BASE})." >&2
+  exit 2
+fi
 HOST_PORT=$((PORT_BASE + PORT_OFFSET))
 if (( HOST_PORT > 65535 )); then
   echo "PORT_OFFSET ${PORT_OFFSET} pushes the port above 65535." >&2
@@ -103,6 +115,7 @@ describe_instance() {
 
 # Wait until GET <url> answers 2xx. Args: url, max seconds.
 wait_for_url() {
+  command -v curl >/dev/null || { error "curl is needed to check ${1}."; return 2; }
   local url="$1" max="${2:-60}" elapsed=0
   until curl -sf "${url}" >/dev/null 2>&1; do
     (( elapsed >= max )) && return 1
