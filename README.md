@@ -1,8 +1,9 @@
 # Blokke
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Starlette](https://img.shields.io/badge/Starlette-1.11-2F4F4F)](https://www.starlette.io/)
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Podman](https://img.shields.io/badge/Podman-892CA0?logo=podman&logoColor=white)](https://podman.io/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
@@ -17,12 +18,15 @@ Browser block-stacking game with keyboard and Xbox controller support, plus SQLi
   - [Port](#port)
   - [Parallel instances](#parallel-instances)
 - [Scripts](#scripts)
+- [Score API](#score-api)
+  - [Storage](#storage)
 - [License](#license)
 
 ## Controls
 
 | Action | Keyboard | Xbox controller |
 |--------|----------|-----------------|
+| Start game (title, valid name) | `Enter` | A button / Start |
 | Move left / right | Left / Right arrows | LB / RB |
 | Rotate CCW / CW | `A` / `D` | LT / RT |
 | Hard drop | Down arrow | A button |
@@ -35,6 +39,8 @@ Browser block-stacking game with keyboard and Xbox controller support, plus SQLi
 [↑ Back to TOC](#table-of-contents)
 
 ## Run with Podman
+
+Prerequisite: rootless Podman 5.0 or later (needed for Quadlet `.pod` units); `install.sh` checks this. The container runs as non-root uid 10001.
 
 Blokke runs as a rootless Podman pod managed by Quadlet. The units live in `quadlet/`:
 
@@ -99,6 +105,35 @@ All scripts are in `scripts/`, work from any directory, only call `podman` and `
 - `--remove-quadlets`: also delete the installed units and run `daemon-reload`.
 
 `scripts/uninstall.sh --purge --remove-quadlets` leaves nothing of Blokke behind. It ends with a leftover check and exits non-zero if anything remains.
+
+Notes:
+
+- `install.sh` checks for rootless Podman 5.0 or later and fixes ownership of an existing `blokke-data` volume created by an older root image, so the non-root user (uid 10001) can write to it.
+- Dependencies are pinned in `server/requirements.txt` plus the `server/constraints.txt` lock, which is generated in a container with `pip freeze`.
+
+[↑ Back to TOC](#table-of-contents)
+
+## Score API
+
+| Endpoint | Does |
+|----------|------|
+| `GET /api/scores` | Returns the top 10 scores |
+| `POST /api/scores` | Saves a score from `{name, score, lines, level}` |
+
+Rules for `POST /api/scores`:
+
+- `name` is 1-12 letters, digits or spaces.
+- Implausible scores are rejected with `422`: `level` must equal `lines // 10 + 1`, and `score` must not exceed a generous maximum computed from `lines`.
+- The per-IP rate limit is 10 POSTs per 60 s. Beyond that the server answers `429` with a `Retry-After` header. `X-Forwarded-For` is ignored (`--no-proxy-headers`), so behind the localhost-only port all clients share one limit.
+- Only the top 100 rows are kept.
+- Timestamps are stored in UTC in the `created_UTC` column (`yyyy-MM-ddTHH:mm:ssZ`). An older `created_at` column is migrated automatically on startup.
+- The OpenAPI and docs pages are disabled.
+
+[↑ Back to TOC](#table-of-contents)
+
+### Storage
+
+Scores are kept in SQLite (WAL mode) in the `blokke-data` named volume. This is a deliberate choice for a single-user localhost game, instead of the default MariaDB.
 
 [↑ Back to TOC](#table-of-contents)
 

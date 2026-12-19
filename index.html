@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0
+     Copyright (C) 2026 UncleJS -->
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -103,6 +105,7 @@
     <div class="overlay-card">
       <h2>Game over</h2>
       <p class="overlay-copy">Final score: <strong id="final-score">0</strong></p>
+      <p id="score-status" class="score-status" role="status" hidden></p>
       <button type="button" id="btn-again" class="btn-primary">Play again</button>
       <h3>High scores</h3>
       <ol id="leaderboard-over" class="leaderboard"></ol>
@@ -120,6 +123,10 @@
       </div>
     </div>
   </div>
+
+  <footer class="site-footer">
+    © 2026 UncleJS — Licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+  </footer>
 
   <script type="module" src="/js/main.js"></script>
 </body>

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 /** Tetromino definitions and 7-bag randomizer. */
 
 export const COLS = 10;

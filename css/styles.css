@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: CC-BY-NC-SA-4.0
+   Copyright (C) 2026 UncleJS */
 :root,
 [data-theme="dark"] {
   --bg-0: #0b1020;
@@ -296,6 +298,12 @@ body {
   margin: 0 0 1rem;
 }
 
+.score-status {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin: -0.5rem 0 1rem;
+}
+
 .name-label {
   display: block;
   text-align: left;
@@ -359,6 +367,22 @@ body {
   text-align: left;
   max-height: 220px;
   overflow: auto;
+}
+
+.site-footer {
+  padding: 0 1.25rem 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.site-footer a {
+  color: var(--accent);
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--ink);
 }
 
 @media (max-width: 860px) {

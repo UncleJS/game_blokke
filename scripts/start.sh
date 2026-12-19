@@ -21,6 +21,8 @@ case "${1:-}" in
   *) error "Unknown argument: $1"; usage >&2; exit 2 ;;
 esac
 
+check_config
+require_job_offset
 describe_instance
 if [[ ! -e "${QUADLET_DEST}/blokke${SUFFIX}.container" ]]; then
   error "${INSTANCE} is not installed. Run ${JOB:+JOB=${JOB} PORT_OFFSET=${PORT_OFFSET} }scripts/install.sh first."

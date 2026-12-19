@@ -24,6 +24,8 @@ case "${1:-}" in
   *) error "Unknown argument: $1"; usage >&2; exit 2 ;;
 esac
 
+check_config
+require_job_offset
 describe_instance
 
 # ---- prerequisites -----------------------------------------------------------
@@ -31,15 +33,34 @@ command -v podman >/dev/null || { error "podman is not installed."; exit 1; }
 if [[ "$(podman info --format '{{.Host.Security.Rootless}}')" != "true" ]]; then
   error "podman must run rootless (as your user, without sudo)."; exit 1
 fi
+PODMAN_MAJOR="$(podman version --format '{{.Client.Version}}' 2>/dev/null | cut -d. -f1 || true)"
+if [[ ! "${PODMAN_MAJOR}" =~ ^[0-9]+$ ]] || (( PODMAN_MAJOR < 5 )); then
+  error "podman >= 5 is required (Quadlet .pod units); found '${PODMAN_MAJOR:-unknown}'."; exit 1
+fi
 systemctl --user show-environment >/dev/null 2>&1 || {
   error "No systemd user session (systemctl --user) is available."; exit 1; }
-if ss -Hltn "sport = :${HOST_PORT}" 2>/dev/null | grep -q . \
+if ss -Hltn "sport = :${HOST_PORT}" 2>/dev/null | grep . >/dev/null \
    && ! systemctl --user is-active --quiet "${POD_SERVICE}"; then
   warn "Port ${HOST_PORT} is already in use; ${INSTANCE} will fail to start until it is free."
 fi
 
 # ---- image -------------------------------------------------------------------
 "${REPO_ROOT}/scripts/build.sh"
+
+# ---- data volume ownership ---------------------------------------------------
+# The image runs as uid ${APP_UID}. A volume created by an older (root) image is
+# owned by root; fix it idempotently. Transient, labelled, removed on exit.
+if podman volume exists "${DATA_VOLUME}"; then
+  if systemctl --user is-active --quiet "${POD_SERVICE}"; then
+    info "Stopping ${INSTANCE} so the old container cannot write during the ownership change ..."
+    "${REPO_ROOT}/scripts/stop.sh"
+    warn "${INSTANCE} was stopped; run scripts/start.sh to start it on the new image."
+  fi
+  info "Setting ownership of ${DATA_VOLUME} to ${APP_UID} ..."
+  podman run --rm --user 0 --pull=never --entrypoint chown \
+    --label "${APP_LABEL}" --label "${INSTANCE_LABEL}" \
+    -v "${DATA_VOLUME}:/data" "${APP_IMAGE}" -R "${APP_UID}:${APP_UID}" /data
+fi
 
 # ---- units -------------------------------------------------------------------
 mkdir -p "${QUADLET_DEST}"

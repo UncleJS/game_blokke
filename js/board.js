@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 import { COLS, ROWS, HIDDEN_ROWS, cellsOf, getMatrix } from "./pieces.js";
 
 export function createBoard() {
@@ -42,7 +44,19 @@ export function isGameOver(board, piece) {
   return collides(board, piece);
 }
 
-export function tryRotate(board, piece, dir) {
+/** True when every cell of the piece sits in the hidden rows above the field. */
+export function isLockOut(piece) {
+  // Top out if the piece locks wholly in the hidden rows, or with any cell
+  // above the board (y < 0), which lockPiece would otherwise drop silently.
+  const cells = cellsOf(piece);
+  return cells.every((cell) => cell.y < HIDDEN_ROWS) || cells.some((cell) => cell.y < 0);
+}
+
+/**
+ * Rotate with simple wall kicks. Kicks with dy < 0 lift the piece; pass
+ * allowUpKick = false to forbid them (the caller caps them per piece).
+ */
+export function tryRotate(board, piece, dir, allowUpKick = true) {
   const next = {
     ...piece,
     rotation: piece.rotation + dir,
@@ -58,6 +72,7 @@ export function tryRotate(board, piece, dir) {
     [2, 0],
   ];
   for (const [dx, dy] of kicks) {
+    if (dy < 0 && !allowUpKick) continue;
     const candidate = { ...next, x: piece.x + dx, y: piece.y + dy };
     if (!collides(board, candidate)) {
       return candidate;
