@@ -39,6 +39,7 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+check_config
 describe_instance
 (( PURGE )) && warn "--purge: the volume ${DATA_VOLUME} will be deleted."
 

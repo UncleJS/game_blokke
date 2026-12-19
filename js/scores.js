@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 const NAME_RE = /^[A-Za-z0-9 ]{1,12}$/;
 
 export function normalizeName(raw) {
@@ -22,7 +24,9 @@ export async function submitScore({ name, score, lines, level }) {
   });
   if (!res.ok) {
     const detail = await res.text();
-    throw new Error(detail || "Failed to save score");
+    const err = new Error(detail || "Failed to save score");
+    err.status = res.status;
+    throw err;
   }
   return res.json();
 }

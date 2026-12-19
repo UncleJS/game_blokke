@@ -18,16 +18,18 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
 # ---- instance ----------------------------------------------------------------
+# Validation problems are collected in CONFIG_ERRORS, not fatal here: this file
+# is sourced before argument parsing, so -h must work in any environment.
+# Every script calls check_config after its -h handling.
+CONFIG_ERRORS=()
 JOB="${JOB:-}"
 if [[ -n "${JOB}" && ! "${JOB}" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
-  echo "JOB must be lowercase letters, digits and dashes (got '${JOB}')." >&2
-  exit 2
+  CONFIG_ERRORS+=("JOB must be lowercase letters, digits and dashes (got '${JOB}').")
 fi
 # These would clash with the main instance's names (container blokke-app,
 # infra container blokke-infra).
 if [[ "${JOB}" == app || "${JOB}" == app-* || "${JOB}" == infra || "${JOB}" == data ]]; then
-  echo "JOB '${JOB}' clashes with the main instance's names; pick another slug." >&2
-  exit 2
+  CONFIG_ERRORS+=("JOB '${JOB}' clashes with the main instance's names; pick another slug.")
 fi
 SUFFIX="${JOB:+-${JOB}}"
 INSTANCE="blokke${SUFFIX}"
@@ -59,20 +61,37 @@ if [[ -z "${PORT_OFFSET:-}" ]]; then
   unset _host_port
 fi
 if [[ ! "${PORT_OFFSET}" =~ ^[0-9]{1,5}$ ]]; then
-  echo "PORT_OFFSET must be a non-negative integer (got '${PORT_OFFSET}')." >&2
-  exit 2
+  CONFIG_ERRORS+=("PORT_OFFSET must be a non-negative integer (got '${PORT_OFFSET}').")
+  PORT_OFFSET=0
 fi
 PORT_OFFSET=$((10#${PORT_OFFSET}))
-if [[ -n "${JOB}" ]] && (( PORT_OFFSET == 0 )); then
-  echo "JOB=${JOB} needs PORT_OFFSET > 0 (offset 0 is the main instance's port ${PORT_BASE})." >&2
-  exit 2
-fi
 HOST_PORT=$((PORT_BASE + PORT_OFFSET))
 if (( HOST_PORT > 65535 )); then
-  echo "PORT_OFFSET ${PORT_OFFSET} pushes the port above 65535." >&2
-  exit 2
+  CONFIG_ERRORS+=("PORT_OFFSET ${PORT_OFFSET} pushes the port above 65535.")
 fi
 APP_URL="http://127.0.0.1:${HOST_PORT}"
+
+# ---- config checks -----------------------------------------------------------
+# check_config: exit 2 on any invalid JOB/PORT_OFFSET. Call after -h handling.
+check_config() {
+  local e
+  if (( ${#CONFIG_ERRORS[@]} )); then
+    for e in "${CONFIG_ERRORS[@]}"; do echo "${e}" >&2; done
+    exit 2
+  fi
+}
+# require_job_offset: a job instance must not use the main instance's port.
+# Only install.sh and start.sh need this; stop/uninstall may run with the
+# offset unknown (e.g. after --remove-quadlets) because they publish no port.
+require_job_offset() {
+  if [[ -n "${JOB}" ]] && (( PORT_OFFSET == 0 )); then
+    echo "JOB=${JOB} needs PORT_OFFSET > 0 (offset 0 is the main instance's port ${PORT_BASE})." >&2
+    exit 2
+  fi
+}
+
+# ---- container user ----------------------------------------------------------
+APP_UID=10001   # uid of the non-root user (USER app) in the Containerfile
 
 # ---- labels ------------------------------------------------------------------
 APP_LABEL="app=blokke"

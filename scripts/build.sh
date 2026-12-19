@@ -21,6 +21,7 @@ case "${1:-}" in
   *) error "Unknown argument: $1"; usage >&2; exit 2 ;;
 esac
 
+check_config
 describe_instance
 info "Building ${APP_IMAGE} ..."
 podman build --layers=false --pull=missing \

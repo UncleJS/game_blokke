@@ -20,6 +20,7 @@ case "${1:-}" in
   *) error "Unknown argument: $1"; usage >&2; exit 2 ;;
 esac
 
+check_config
 describe_instance
 systemctl --user stop "${APP_SERVICE}" "${POD_SERVICE}" 2>/dev/null || true
 success "Stopped ${INSTANCE}."

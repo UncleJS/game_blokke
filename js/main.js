@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 import { createRenderer } from "./render.js";
 import { createGame } from "./game.js";
 import {
@@ -26,6 +28,7 @@ const nameError = document.getElementById("name-error");
 const btnStart = document.getElementById("btn-start");
 const btnAgain = document.getElementById("btn-again");
 const finalScore = document.getElementById("final-score");
+const scoreStatus = document.getElementById("score-status");
 const leaderboards = [
   document.getElementById("leaderboard-start"),
   document.getElementById("leaderboard-side"),
@@ -37,7 +40,7 @@ const statLevel = document.getElementById("stat-level");
 const statLines = document.getElementById("stat-lines");
 
 let playerName = "";
-let submitting = false;
+let lastSubmittedGameId = 0; // gameId of the newest finished game already submitted
 let confirmMode = null; // "title" | "exit" | "dismiss" | null
 let resumeAfterConfirm = null; // "playing" | "paused" | "over" | "idle" | null
 let confirmFocusIndex = 0;
@@ -104,6 +107,53 @@ function beginGame() {
   game.start();
 }
 
+// Gamepad Start / A at the title: start if the name is valid, else point at the field.
+function startFromController() {
+  if (validateNameField()) beginGame();
+  else playerNameInput.focus();
+}
+
+function setScoreStatus(message) {
+  scoreStatus.textContent = message;
+  scoreStatus.hidden = !message;
+}
+
+function scoreErrorMessage(err) {
+  if (err?.status === 422) return "Score was not accepted by the server.";
+  if (err?.status === 429) return "Too many scores submitted. Try again later.";
+  return "Could not save score.";
+}
+
+async function submitFinishedGame(snap) {
+  // Each finished game is submitted exactly once, even if an earlier POST is still in flight.
+  if (!playerName || snap.gameId === lastSubmittedGameId) return;
+  const id = snap.gameId;
+  lastSubmittedGameId = id;
+  try {
+    const scores = await submitScore({
+      name: playerName,
+      score: snap.score,
+      lines: snap.lines,
+      level: snap.level,
+    });
+    if (id === lastSubmittedGameId) await refreshLeaderboards(scores);
+  } catch (err) {
+    console.error(err);
+    if (id === lastSubmittedGameId) {
+      setScoreStatus(scoreErrorMessage(err));
+      await refreshLeaderboards();
+    }
+  }
+}
+
+function showGameOver() {
+  const snap = game.getSnapshot();
+  finalScore.textContent = String(snap.score);
+  if (snap.gameId !== lastSubmittedGameId) setScoreStatus("");
+  showOnly(overlayOver);
+  submitFinishedGame(snap);
+}
+
 function confirmButtons() {
   return [btnConfirm, btnExit, btnCancel].filter((btn) => !btn.hidden);
 }
@@ -168,21 +218,24 @@ function openConfirm() {
 function closeConfirm(cancelled) {
   overlayConfirm.hidden = true;
   confirmMode = null;
-  const resume = resumeAfterConfirm;
   resumeAfterConfirm = null;
 
   if (!cancelled) return;
 
-  if (resume === "playing") {
+  // Restore from the game's real state, not from what it was when the dialog opened.
+  const snap = game.getSnapshot();
+  if (snap.suspended) {
     game.unsuspend();
     hideAllOverlays();
-  } else if (resume === "idle") {
+  } else if (snap.state === "playing") {
+    hideAllOverlays();
+  } else if (snap.state === "idle") {
     showOnly(overlayStart);
     playerNameInput.focus();
-  } else if (resume === "paused") {
+  } else if (snap.state === "paused") {
     showOnly(overlayPause);
-  } else if (resume === "over") {
-    showOnly(overlayOver);
+  } else if (snap.state === "over") {
+    showGameOver();
   }
 }
 
@@ -221,6 +274,7 @@ function confirmAction() {
   } else if (mode === "exit") {
     exitGame();
   } else if (mode === "dismiss") {
+    if (game.getSnapshot().state !== "idle") game.quitToTitle();
     showOnly(overlayStart);
     playerNameInput.focus();
   }
@@ -241,6 +295,8 @@ btnExit.addEventListener("click", exitAction);
 btnCancel.addEventListener("click", () => closeConfirm(true));
 
 function playAgain() {
+  confirmMode = null;
+  resumeAfterConfirm = null;
   game.quitToTitle();
   playerNameInput.value = playerName;
   validateNameField();
@@ -292,33 +348,21 @@ const game = createGame({
   onPlayAgain() {
     playAgain();
   },
-  async onState(state) {
+  onStartRequest() {
+    startFromController();
+  },
+  isInputBlocked() {
+    return !overlayConfirm.hidden;
+  },
+  onState(state) {
+    // While the confirm dialog is open, closeConfirm() restores the right overlay.
     if (!overlayConfirm.hidden) return;
     if (state === "playing") {
       hideAllOverlays();
     } else if (state === "paused") {
       showOnly(overlayPause);
     } else if (state === "over") {
-      const snap = game.getSnapshot();
-      finalScore.textContent = String(snap.score);
-      showOnly(overlayOver);
-      if (!submitting && playerName) {
-        submitting = true;
-        try {
-          const scores = await submitScore({
-            name: playerName,
-            score: snap.score,
-            lines: snap.lines,
-            level: snap.level,
-          });
-          await refreshLeaderboards(scores);
-        } catch (err) {
-          console.error(err);
-          await refreshLeaderboards();
-        } finally {
-          submitting = false;
-        }
-      }
+      showGameOver();
     } else if (state === "idle") {
       showOnly(overlayStart);
     }

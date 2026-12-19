@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 import { COLORS, COLS, ROWS, HIDDEN_ROWS, cellsOf, getMatrix } from "./pieces.js";
 import { hardDropY } from "./board.js";
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+// Copyright (C) 2026 UncleJS
 /** Keyboard + Xbox Gamepad input with DAS / edge triggers. */
 
 const DAS_DELAY = 170;
@@ -93,6 +95,14 @@ export function createInput(handlers) {
     keyHold[side].held = false;
   }
 
+  // Losing focus means keyup / button-release events may never arrive.
+  function onBlur() {
+    stopHold("left");
+    stopHold("right");
+    pad.moveDir = 0;
+    pad.moveNext = 0;
+  }
+
   function pollGamepad(now) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
@@ -144,7 +154,8 @@ export function createInput(handlers) {
     pad.rtWasDown = rtDown;
 
     const aDown = Boolean(gp.buttons[0]?.pressed);
-    if (aDown && !pad.aWasDown) handlers.hardDrop();
+    // A — hard drop in play, start a game at the title.
+    if (aDown && !pad.aWasDown) (handlers.padA ?? handlers.hardDrop)();
     pad.aWasDown = aDown;
 
     // X button (standard mapping index 2) — Play again on game over.
@@ -188,6 +199,7 @@ export function createInput(handlers) {
   function attach() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("gamepadconnected", onGamepadConnected);
     window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
   }
@@ -195,6 +207,7 @@ export function createInput(handlers) {
   function detach() {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onBlur);
     window.removeEventListener("gamepadconnected", onGamepadConnected);
     window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
   }
